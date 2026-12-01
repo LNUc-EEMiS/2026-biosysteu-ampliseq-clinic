@@ -27,7 +27,7 @@ Get your own paired-end Illumina amplicon data running through nf-core/ampliseq
 Open **ampliseq → Usage**: https://nf-co.re/ampliseq/docs/usage
 
 - Samplesheet format
-- `--FW_primer` / `--RV_primer`
+- `--primer_fwd` / `--primer_rev`
 - Optional `--metadata`
 
 Check **Parameters**: https://nf-co.re/ampliseq/parameters
@@ -42,14 +42,14 @@ Check **Parameters**: https://nf-co.re/ampliseq/parameters
 `samplesheet.tsv` (tab-separated):
 
 ```
-sampleID	forwardReads	reverseReads	run
+sample	fastq_1	fastq_2	run
 sample1	./data/S1_R1_001.fastq.gz	./data/S1_R2_001.fastq.gz	run1
 sample2	./data/S2_R1_001.fastq.gz	./data/S2_R2_001.fastq.gz	run1
 sample3	./data/S3_R1_001.fastq.gz	./data/S3_R2_001.fastq.gz	run2
 sample4	./data/S4_R1_001.fastq.gz	./data/S4_R2_001.fastq.gz	run2
 ```
 
-- `sampleID` + `forwardReads` required; `reverseReads` required for paired-end
+- `sample` + `fastq_1` required; `fastq_2` required for paired-end
 - IDs: unique, start with a letter
 - FastQ must be `.gz`
 - `run` only needed for multi-run data
@@ -72,7 +72,7 @@ https://nf-co.re/docs/usage/introduction
 nextflow run nf-core/ampliseq \
   -r <version> -profile <docker/uppmax/pdc_kth/...> \
   --input "samplesheet.tsv" \
-  --FW_primer <p1> --RV_primer <p2> \
+  --primer_fwd <p1> --primer_rev <p2> \
   --outdir "./results"
 ```
 

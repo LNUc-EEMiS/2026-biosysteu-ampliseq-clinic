@@ -25,7 +25,7 @@ Before running anything, open the **ampliseq → Usage** tab (https://nf-co.re/a
 
 - What does my **samplesheet** need to look like?
   (Look for the "Samplesheet input" section.)
-- Do I have my **primer sequences** (`--FW_primer` / `--RV_primer`)?
+- Do I have my **primer sequences** (`--primer_fwd` / `--primer_rev`)?
   If you genuinely have no primers in your reads, note the `--skip_cutadapt` option — but only use it if you're sure.
 - Do I want to attach **metadata** (`--metadata`)?
   Optional, but improves downstream plots.
@@ -42,7 +42,7 @@ The pipeline ships its own example samplesheet — worth opening once so you've 
 Here's a minimal one for our clinic's case (paired-end Illumina, two sequencing runs), `samplesheet.tsv`, assuming your fastq files live in a `reads/` subdirectory of your working directory (see the tip on organizing your working directory below):
 
 ```
-sampleID	forwardReads	reverseReads	run
+sample	fastq_1	fastq_2	run
 sample1	./reads/S1_R1_001.fastq.gz	./reads/S1_R2_001.fastq.gz	run1
 sample2	./reads/S2_R1_001.fastq.gz	./reads/S2_R2_001.fastq.gz	run1
 sample3	./reads/S3_R1_001.fastq.gz	./reads/S3_R2_001.fastq.gz	run2
@@ -52,8 +52,8 @@ sample4	./reads/S4_R1_001.fastq.gz	./reads/S4_R2_001.fastq.gz	run2
 A few rules straight from the schema (confirm against the Usage tab, these can change between versions):
 
 - Columns are **tab-separated** (`.tsv`); comma-separated (`.csv`) and YAML (`.yml`/`.yaml`) are also accepted.
-- `sampleID` and `forwardReads` are **required**; `reverseReads` and `run` are optional (`reverseReads` is required for paired-end data, which is our case).
-- `sampleID` must be unique, start with a letter, and contain only letters, numbers, or underscores.
+- `sample` and `fastq_1` are **required**; `fastq_2` and `run` are optional (`fastq_2` is required for paired-end data, which is our case).
+- `sample` must be unique, start with a letter, and contain only letters, numbers, or underscores.
 - FastQ files must be gzip-compressed (`.fastq.gz` / `.fq.gz`).
 - Only fill in `run` if your samples came from more than one sequencing run — it lets the pipeline model each run's error profile separately.
 
@@ -78,11 +78,11 @@ Key ideas you should be able to explain afterward:
 
 - Nextflow pulls the pipeline code and containers automatically — you don't clone a repo by hand.
 - `-profile` (single dash) picks *how software is provided and where jobs run* (docker, singularity, conda, or an institutional profile like `uppmax`).
-- `--` (double dash) flags are pipeline parameters (`--input`, `--outdir`, `--FW_primer`, etc.); `-` (single dash) flags are Nextflow options (`-profile`, `-resume`, `-r`).
-- Always pin a pipeline version with `-r <version>` (e.g. `-r 2.15.0`) for reproducibility — check the current stable release on the ampliseq page.
+- `--` (double dash) flags are pipeline parameters (`--input`, `--outdir`, `--primer_fwd`, etc.); `-` (single dash) flags are Nextflow options (`-profile`, `-resume`, `-r`).
+- Always pin a pipeline version with `-r <version>` (e.g. `-r 3.1.0`) for reproducibility — check the current stable release on the ampliseq page.
 - `-resume` lets you re-launch after a crash without redoing finished steps.
 
-**Tip — installing your own Nextflow:** if a cluster's preloaded Nextflow module is older than what ampliseq requires (check the `nextflow_schema.json` / pipeline manifest for the minimum version), you don't need admin help — Nextflow installs into your own home directory with one command.
+**Tip — installing your own Nextflow:** if a cluster's preloaded Nextflow module is older than what ampliseq requires (ampliseq 3.x needs Nextflow 26.04.0 or newer; the `manifest` in the pipeline's `nextflow.config` states the minimum), you don't need admin help — Nextflow installs into your own home directory with one command.
 See the official install docs: https://nf-co.re/docs/get_started/environment_setup/nextflow (or https://www.nextflow.io/docs/latest/install.html).
 This is often the fastest fix when `nextflow -v` on a cluster is behind what the pipeline expects.
 This is also exactly what you'll do if you're on **Track A (your own laptop)** — there's no cluster module to load, so a self-install is the normal, expected route rather than a workaround.
@@ -94,8 +94,8 @@ nextflow run nf-core/ampliseq \
   -r <version> \
   -profile <docker/singularity/uppmax/pdc_kth/...> \
   --input "samplesheet.tsv" \
-  --FW_primer <your primer> \
-  --RV_primer <your primer> \
+  --primer_fwd <your primer> \
+  --primer_rev <your primer> \
   --outdir "./results"
 ```
 
@@ -256,7 +256,7 @@ If this is you: first confirm with an instructor that ampliseq's current long-re
 
 - Seqera Platform docs: https://docs.seqera.io/platform
 - Launching a pipeline: https://docs.seqera.io/platform/latest/getting-started/quickstart-demo/launch-pipelines
-- In Seqera Platform you don't type the `nextflow run` command yourself — you pick the pipeline (`nf-core/ampliseq`), pick a compute environment, and fill in the same parameters (`--input`, `--FW_primer`, etc.) through a generated web form.
+- In Seqera Platform you don't type the `nextflow run` command yourself — you pick the pipeline (`nf-core/ampliseq`), pick a compute environment, and fill in the same parameters (`--input`, `--primer_fwd`, etc.) through a generated web form.
   The form is built from the same parameter schema you looked at in Section 1, so what you learned there still applies directly.
 - You'll need a configured **compute environment** in Seqera (e.g. AWS Batch) before you can launch — ask an instructor if none exists yet for the clinic.
 

@@ -18,12 +18,12 @@
 
 - **FASTQ files** (single-end for this PacBio workshop example).
 - **Samplesheet** (`sample`, `fastq_1`) for robust file control.
-- **Primer sequences** (`--FW_primer`, `--RV_primer`) set once per run if shared by all samples.
+- **Primer sequences** (`--primer_fwd`, `--primer_rev`) set once per run if shared by all samples.
 - **Execution profile + project allocation** for HPC usage.
 
 ### Workshop-specific assumptions
 
-- Data are treated as PacBio amplicons, so use `--pacbio`.
+- Data are treated as PacBio amplicons, so use `--sequencing_type pacbio`.
 - For PacBio single-end input, `fastq_2` is not required.
 - Primer set used in workshop:
   - Forward: `GTACACACCGCCCGTCG`
@@ -94,7 +94,7 @@ exit
 module load nextflow
 nextflow -version
 ```
-- Loads Nextflow module and confirms version.
+- Loads Nextflow module and confirms version (ampliseq 3.x needs 26.04.0 or newer).
 
 ```bash
 nextflow pull nf-core/ampliseq
@@ -116,7 +116,7 @@ module load bioinfo-tools
 module load Nextflow
 nextflow -version
 ```
-- Loads common UPPMAX bioinformatics environment and Nextflow.
+- Loads common UPPMAX bioinformatics environment and Nextflow (ampliseq 3.x needs 26.04.0 or newer).
 
 ```bash
 module load apptainer
@@ -190,8 +190,8 @@ Note: Linux paths are case-sensitive. If your folder is named `dataset`, use `./
 
 #### Common parameters used in this workshop
 
-- `--pacbio`: enables PacBio-specific handling.
-- `--FW_primer` and `--RV_primer`: primer trimming setup.
+- `--sequencing_type pacbio`: enables PacBio-specific handling.
+- `--primer_fwd` and `--primer_rev`: primer trimming setup.
 - `--input`: samplesheet path.
 - `--outdir`: where results are written.
 
@@ -204,9 +204,9 @@ nextflow run nf-core/ampliseq \
   -profile pdc_kth \
   --project <DARDEL_PROJECT_ID> \
   --input Dataset/samplesheet_single.tsv \
-  --pacbio \
-  --FW_primer GTACACACCGCCCGTCG \
-  --RV_primer CCTSCSCTTANTDATATGC \
+  --sequencing_type pacbio \
+  --primer_fwd GTACACACCGCCCGTCG \
+  --primer_rev CCTSCSCTTANTDATATGC \
   --outdir results/single_dardel
 ```
 
@@ -219,9 +219,9 @@ nextflow run nf-core/ampliseq \
   -profile uppmax \
   --project <UPPMAX_PROJECT_ID> \
   --input Dataset/samplesheet_single.tsv \
-  --pacbio \
-  --FW_primer GTACACACCGCCCGTCG \
-  --RV_primer CCTSCSCTTANTDATATGC \
+  --sequencing_type pacbio \
+  --primer_fwd GTACACACCGCCCGTCG \
+  --primer_rev CCTSCSCTTANTDATATGC \
   --outdir results/single_uppmax
 ```
 
@@ -244,9 +244,9 @@ nextflow run nf-core/ampliseq \
   -profile pdc_kth \
   --project NAISS2025-22-936 \
   --input Dataset/samplesheet_all.tsv \
-  --pacbio \
-  --FW_primer GTACACACCGCCCGTCG \
-  --RV_primer CCTSCSCTTANTDATATGC \
+  --sequencing_type pacbio \
+  --primer_fwd GTACACACCGCCCGTCG \
+  --primer_rev CCTSCSCTTANTDATATGC \
   --outdir results/all_dardel
 ```
 
@@ -257,9 +257,9 @@ nextflow run nf-core/ampliseq \
   -profile uppmax \
   --project <UPPMAX_PROJECT_ID> \
   --input Dataset/samplesheet_all.tsv \
-  --pacbio \
-  --FW_primer GTACACACCGCCCGTCG \
-  --RV_primer CCTSCSCTTANTDATATGC \
+  --sequencing_type pacbio \
+  --primer_fwd GTACACACCGCCCGTCG \
+  --primer_rev CCTSCSCTTANTDATATGC \
   --outdir results/all_uppmax
 ```
 
@@ -347,9 +347,9 @@ Single sample (local):
 nextflow run nf-core/ampliseq \
   -profile docker \
   --input Dataset/samplesheet_single.tsv \
-  --pacbio \
-  --FW_primer GTACACACCGCCCGTCG \
-  --RV_primer CCTSCSCTTANTDATATGC \
+  --sequencing_type pacbio \
+  --primer_fwd GTACACACCGCCCGTCG \
+  --primer_rev CCTSCSCTTANTDATATGC \
   --outdir results/local_single
 ```
 
@@ -359,9 +359,9 @@ All samples (local):
 nextflow run nf-core/ampliseq \
   -profile docker \
   --input Dataset/samplesheet_all.tsv \
-  --pacbio \
-  --FW_primer GTACACACCGCCCGTCG \
-  --RV_primer CCTSCSCTTANTDATATGC \
+  --sequencing_type pacbio \
+  --primer_fwd GTACACACCGCCCGTCG \
+  --primer_rev CCTSCSCTTANTDATATGC \
   --outdir results/local_all
 ```
 
@@ -371,10 +371,10 @@ Example with custom classifier:
 nextflow run nf-core/ampliseq \
   -profile docker \
   --input Dataset/samplesheet_all.tsv \
-  --pacbio \
-  --FW_primer GTACACACCGCCCGTCG \
-  --RV_primer CCTSCSCTTANTDATATGC \
-  --classifier db/silva-138-99-nb-classifier.qza \
+  --sequencing_type pacbio \
+  --primer_fwd GTACACACCGCCCGTCG \
+  --primer_rev CCTSCSCTTANTDATATGC \
+  --qiime_classifier db/silva-138-99-nb-classifier.qza \
   --outdir results/local_all_custom_db
 ```
 
@@ -382,14 +382,14 @@ nextflow run nf-core/ampliseq \
 
 ### A. Annotation and reference databases
 
-- Default refernc Database is SILVA
-- Use a **user-defined taxonomy classifier** with `--classifier <path_to_qza>`.
+- The default DADA2 reference database is SBDI-GTDB; choose another with `--dada_ref_taxonomy`.
+- Use a **user-defined taxonomy classifier** with `--qiime_classifier <path_to_qza>`.
 - Choose classifier according to marker and region (e.g., SILVA for 16S/18S, UNITE for ITS).
 - Keep database version documented in your run notes.
 
 ### B. Primers and marker setup
 
-- Change primer sequences using `--FW_primer` and `--RV_primer`.
+- Change primer sequences using `--primer_fwd` and `--primer_rev`.
 - Use marker-appropriate primers (ITS vs 16S vs 18S).
 - If primers are ambiguous/degenerate, verify expected IUPAC symbols and orientation.
 
