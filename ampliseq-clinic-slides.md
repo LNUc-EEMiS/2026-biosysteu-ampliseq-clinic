@@ -18,7 +18,7 @@ Get your own paired-end Illumina amplicon data running through nf-core/ampliseq
 2. **General nf-core docs** — https://nf-co.re/docs
    Anything true for *all* nf-core pipelines
 3. **Institutional profiles** — https://nf-co.re/configs
-   `-profile uppmax`, `-profile pdc_kth`, etc.
+   `-profile uppmax`, `-profile naiss`, etc.
 
 ---
 
@@ -70,7 +70,7 @@ https://nf-co.re/docs/usage/introduction
 
 ```
 nextflow run nf-core/ampliseq \
-  -r <version> -profile <docker/uppmax/pdc_kth/...> \
+  -r <version> -profile <docker/uppmax/naiss/...> \
   --input "samplesheet.tsv" \
   --primer_fwd <p1> --primer_rev <p2> \
   --outdir "./results"
@@ -83,9 +83,11 @@ nextflow run nf-core/ampliseq \
 | Track | Profile | Docs |
 |---|---|---|
 | Laptop | `docker` / `singularity` / `conda` | nf-co.re/docs/get_started/environment_setup |
-| UPPMAX | `uppmax` + `--project` | nf-co.re/configs/uppmax |
-| Dardel (PDC/KTH) | `pdc_kth` + `--project` | nf-co.re/configs/pdc_kth |
+| UPPMAX (Uppsala University only) | `uppmax` + `--project` | nf-co.re/configs/uppmax |
+| Arrhenius (NAISS) | `naiss` + `--project <id>-cpu` | nf-co.re/configs/naiss |
 | PacBio + Seqera *(rare)* | Seqera launch form | docs.seqera.io/platform |
+
+Arrhenius: the `Nextflow` module is too old for ampliseq 3.x, so install your own. Run from `/nobackup/proj/disk/`, not `/home`.
 
 Always test first: `-profile test,<yours>`
 
@@ -102,7 +104,7 @@ Runs can take hours. Losing your connection would normally kill the process.
 
 New to `screen`? Quick guide: opensource.com/article/21/4/gnu-screen-cheat-sheet
 
-Dardel: allocate first (`salloc`), then run inside the session on the compute node — not the login node.
+UPPMAX and Arrhenius: run Nextflow on the login node inside the session. Arrhenius has several login nodes: note `hostname` so you can reattach on the same one.
 
 ---
 

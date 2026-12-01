@@ -31,17 +31,18 @@
 
 ## 2. Usage
 
-### 2.1 Logging in to Dardel/UPPMAX
+### 2.1 Logging in to Arrhenius/UPPMAX
 
-#### Dardel (PDC)
+#### Arrhenius (NAISS)
 
 ```bash
-ssh <PDC_USERNAME>@dardel.pdc.kth.se
+ssh <NAISS_USERNAME>@login.hpc.arrhenius.naiss.se
 ```
 
-- Opens an SSH session to Dardel.
+- Opens an SSH session to Arrhenius; asks for your password, then a 2FA verification code.
+- Arrhenius has several login nodes. Run `hostname` before starting `screen`, and log in to that node directly (e.g. `ssh <NAISS_USERNAME>@arrhenius1.hpc.arrhenius.naiss.se`) to reattach later.
 
-#### UPPMAX
+#### UPPMAX (Uppsala University users only)
 
 ```bash
 ssh <UPPMAX_USERNAME>@rackham.uppmax.uu.se
@@ -88,26 +89,37 @@ exit
 
 ### 2.3 Loading the environment (split by system)
 
-#### Dardel
+#### Arrhenius
 
 ```bash
-module load nextflow
+ml Java/21.0.11-bdist
+curl -s https://get.nextflow.io | bash
+mkdir -p ~/bin && mv nextflow ~/bin/
+export PATH="$HOME/bin:$PATH"
 nextflow -version
 ```
-- Loads Nextflow module and confirms version (ampliseq 3.x needs 26.04.0 or newer).
+- Installs your own Nextflow: the `Nextflow` module on Arrhenius (25.10.6) is older than the 26.04.0 that ampliseq 3.x needs.
+- The install is a one-off; load the Java module again in every new login and `screen` session.
+
+```bash
+apptainer --version
+```
+- Apptainer is installed system-wide, no module needed.
+
+```bash
+projinfo
+storagequota
+cd /nobackup/proj/disk/<PROJECT_DIRECTORY>/personal/<NAISS_USERNAME>
+```
+- `projinfo` shows your project name (ending in `-cpu`), used with `--project`.
+- `storagequota` shows your project directories; their names need not match your compute project.
+- Work under `/nobackup/proj/disk/`, not your home directory: Apptainer on Arrhenius won't run images from `/home`. Project storage has no backup.
 
 ```bash
 nextflow pull nf-core/ampliseq
 nextflow run nf-core/ampliseq --help
 ```
 - Downloads/updates the pipeline and shows command help.
-
-```bash
-module load PDC/26.03
-module load apptainer/1.5.1-cpeGNU-26.03
-apptainer --version
-```
-- Loads Apptainer runtime used to run containerized pipeline software reproducibly.
 
 #### UPPMAX
 
@@ -135,8 +147,8 @@ nextflow run nf-core/ampliseq --help
 Create a clean project structure:
 
 ```bash
-mkdir -p Workshop/Dataset
-cd Workshop/Dataset
+mkdir -p workshop/dataset
+cd workshop/dataset
 ```
 - Creates and enters a dataset folder.
 
@@ -155,7 +167,7 @@ wget -O dataset5.fastq.gz ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR116/094/ERR11608
 Write primer file (optional reference file):
 
 ```bash
-cat > Primer.txt << 'EOF'
+cat > primer.txt << 'EOF'
 PRIMER_F=GTACACACCGCCCGTCG
 PRIMER_R=CCTSCSCTTANTDATATGC
 EOF
@@ -167,7 +179,7 @@ Create samplesheets:
 ```bash
 cat > samplesheet_single.tsv << 'EOF'
 sample	fastq_1
-sample_1	./Dataset/dataset1.fastq.gz
+sample_1	./dataset/dataset1.fastq.gz
 EOF
 ```
 - Defines one sample for a quick validation run.
@@ -175,18 +187,25 @@ EOF
 ```bash
 cat > samplesheet_all.tsv << 'EOF'
 sample	fastq_1
-sample_1	./Dataset/dataset1.fastq.gz
-sample_2	./Dataset/dataset2.fastq.gz
-sample_3	./Dataset/dataset3.fastq.gz
-sample_4	./Dataset/dataset4.fastq.gz
-sample_5	./Dataset/dataset5.fastq.gz
+sample_1	./dataset/dataset1.fastq.gz
+sample_2	./dataset/dataset2.fastq.gz
+sample_3	./dataset/dataset3.fastq.gz
+sample_4	./dataset/dataset4.fastq.gz
+sample_5	./dataset/dataset5.fastq.gz
 EOF
 ```
 - Defines all workshop samples for the full run.
 
-Note: Linux paths are case-sensitive. If your folder is named `dataset`, use `./dataset/...` consistently.
+Note: Linux paths are case-sensitive, so `dataset` and `Dataset` are different directories. Keep file and directory names lowercase.
 
-### 2.5 Run ampliseq (both Dardel and UPPMAX)
+Go back up to `workshop/` before running the pipeline:
+
+```bash
+cd ..
+```
+- The paths in the samplesheets (`./dataset/...`) and the `--input dataset/...` paths below are relative to `workshop/`, so run every `nextflow` command from there.
+
+### 2.5 Run ampliseq (both Arrhenius and UPPMAX)
 
 #### Common parameters used in this workshop
 
@@ -197,20 +216,20 @@ Note: Linux paths are case-sensitive. If your folder is named `dataset`, use `./
 
 #### 2.5.1 Single sample
 
-Dardel:
+Arrhenius:
 
 ```bash
 nextflow run nf-core/ampliseq \
-  -profile pdc_kth \
-  --project <DARDEL_PROJECT_ID> \
-  --input Dataset/samplesheet_single.tsv \
+  -profile naiss \
+  --project <NAISS_PROJECT_ID>-cpu \
+  --input dataset/samplesheet_single.tsv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
-  --outdir results/single_dardel
+  --outdir results/single_arrhenius
 ```
 
-- Uses Dardel institutional profile and PDC project allocation.
+- Uses the NAISS institutional profile and your Arrhenius project allocation.
 
 UPPMAX:
 
@@ -218,7 +237,7 @@ UPPMAX:
 nextflow run nf-core/ampliseq \
   -profile uppmax \
   --project <UPPMAX_PROJECT_ID> \
-  --input Dataset/samplesheet_single.tsv \
+  --input dataset/samplesheet_single.tsv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -237,17 +256,17 @@ nextflow run nf-core/ampliseq <same-parameters-as-before> -resume
 
 #### 2.5.2 Several samples at once
 
-Dardel:
+Arrhenius:
 
 ```bash
 nextflow run nf-core/ampliseq \
-  -profile pdc_kth \
-  --project NAISS2025-22-936 \
-  --input Dataset/samplesheet_all.tsv \
+  -profile naiss \
+  --project <NAISS_PROJECT_ID>-cpu \
+  --input dataset/samplesheet_all.tsv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
-  --outdir results/all_dardel
+  --outdir results/all_arrhenius
 ```
 
 UPPMAX:
@@ -256,7 +275,7 @@ UPPMAX:
 nextflow run nf-core/ampliseq \
   -profile uppmax \
   --project <UPPMAX_PROJECT_ID> \
-  --input Dataset/samplesheet_all.tsv \
+  --input dataset/samplesheet_all.tsv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -298,7 +317,7 @@ Useful interpretation checklist:
 - Open the corresponding task work directory (`work/...`) to inspect `.command.err` and `.command.out`.
 - Distinguish infrastructure issues (quota, walltime, scheduler, permissions) from biological/data issues (wrong primers, invalid input format).
 
-## 3. Run ampliseq on a laptop/computer (no Dardel/UPPMAX)
+## 3. Run ampliseq on a laptop/computer (no Arrhenius/UPPMAX)
 
 ### 3.1 Install prerequisites
 
@@ -317,7 +336,7 @@ nextflow -version
 ### 3.2 Prepare local project
 
 ```bash
-mkdir -p ampliseq_local/Dataset
+mkdir -p ampliseq_local/dataset
 cd ampliseq_local
 nextflow pull nf-core/ampliseq
 ```
@@ -326,7 +345,8 @@ nextflow pull nf-core/ampliseq
 
 ### 3.3 Download demo data and build samplesheet
 
-Use the same FASTQ URLs and samplesheet templates from section 2.4.
+Use the same FASTQ URLs and samplesheet templates from section 2.4, run from inside `ampliseq_local/dataset/`.
+Then go back up with `cd ..`, and run the `nextflow` commands below from `ampliseq_local/`.
 
 ### 3.4 Optional: download taxonomy database/classifier
 
@@ -346,7 +366,7 @@ Single sample (local):
 ```bash
 nextflow run nf-core/ampliseq \
   -profile docker \
-  --input Dataset/samplesheet_single.tsv \
+  --input dataset/samplesheet_single.tsv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -358,7 +378,7 @@ All samples (local):
 ```bash
 nextflow run nf-core/ampliseq \
   -profile docker \
-  --input Dataset/samplesheet_all.tsv \
+  --input dataset/samplesheet_all.tsv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -370,7 +390,7 @@ Example with custom classifier:
 ```bash
 nextflow run nf-core/ampliseq \
   -profile docker \
-  --input Dataset/samplesheet_all.tsv \
+  --input dataset/samplesheet_all.tsv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -407,7 +427,7 @@ nextflow run nf-core/ampliseq \
 
 ### E. Compute/performance tuning
 
-- Start with institutional profile defaults (`pdc_kth`, `uppmax`, or `docker`).
+- Start with institutional profile defaults (`naiss`, `uppmax`, or `docker`).
 - Increase resources only for failing bottleneck steps, based on log evidence.
 - Monitor storage quota and temporary work directory growth.
 

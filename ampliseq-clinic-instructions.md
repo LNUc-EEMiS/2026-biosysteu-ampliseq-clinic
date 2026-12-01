@@ -15,7 +15,7 @@ Whenever there's a link, open it and look for the answer there first.
    Covers everything that's true for *all* nf-core pipelines (installation, running, profiles, troubleshooting).
    If a question isn't ampliseq-specific, it's answered here.
 3. **nf-core/configs institutional profiles** — https://nf-co.re/configs
-   The list of `-profile` names for specific HPCs/institutes, including `uppmax` and `pdc_kth`.
+   The list of `-profile` names for specific HPCs/institutes, including `uppmax` and `naiss` (Arrhenius).
 
 ---
 
@@ -92,7 +92,7 @@ A minimal shape (fill in the blanks yourself from what you read in Section 1):
 ```
 nextflow run nf-core/ampliseq \
   -r <version> \
-  -profile <docker/singularity/uppmax/pdc_kth/...> \
+  -profile <docker/singularity/uppmax/naiss/...> \
   --input "samplesheet.tsv" \
   --primer_fwd <your primer> \
   --primer_rev <your primer> \
@@ -107,7 +107,7 @@ Don't just copy this — go confirm each part against the docs pages above.
 
 If you've never really used a command-line terminal before, this is genuinely the whole toolkit you need for Tracks A–C below — not a full Linux course, just the handful of moves that come up in this guide.
 
-Everything for today happens from a terminal prompt: on your laptop that means opening a terminal app; on UPPMAX or Dardel it's what you land in right after logging in over SSH.
+Everything for today happens from a terminal prompt: on your laptop that means opening a terminal app; on UPPMAX or Arrhenius it's what you land in right after logging in over SSH.
 From there, four commands cover almost everything:
 
 - `pwd` — prints where you currently are.
@@ -146,7 +146,7 @@ This avoids retyping long fastq filenames by hand, and sidesteps the typos that 
 
 ## 4. Choose your track: where will you run it?
 
-**One thing worth stating clearly up front, since it's commonly misunderstood: on both HPC tracks below, you never write or submit a Slurm job script yourself.** Nextflow does that for you. The `uppmax` and `pdc_kth` profiles tell Nextflow how to talk to Slurm on each cluster — so when you type `nextflow run ...` (from an interactive session as described in each track), Nextflow itself submits each pipeline step as its own Slurm job behind the scenes, waits for results, and moves on. You are not expected to know `sbatch`, write a batch script, or manage the queue by hand — that's precisely the point of the institutional profile.
+**One thing worth stating clearly up front, since it's commonly misunderstood: on both HPC tracks below, you never write or submit a Slurm job script yourself.** Nextflow does that for you. The `uppmax` and `naiss` profiles tell Nextflow how to talk to Slurm on each cluster — so when you type `nextflow run ...` (inside `screen` or `tmux`, as described in each track), Nextflow itself submits each pipeline step as its own Slurm job behind the scenes, waits for results, and moves on. You are not expected to know `sbatch`, write a batch script, or manage the queue by hand — that's precisely the point of the institutional profile.
 
 ### Track A — Your own laptop
 
@@ -162,7 +162,7 @@ This avoids retyping long fastq filenames by hand, and sidesteps the typos that 
   ```
   This is the standard nf-core "does my install work" sanity check — always do this on a new machine.
 
-### Track B — UPPMAX (Rackham / Bianca / Pelle / Miarka)
+### Track B — UPPMAX (Rackham / Bianca / Pelle / Miarka; Uppsala University users only)
 
 - Docs: https://nf-co.re/configs/uppmax and UPPMAX's own page https://docs.uppmax.uu.se/software/nextflow/
 - Log in to the cluster, then load the modules:
@@ -179,73 +179,67 @@ This avoids retyping long fastq filenames by hand, and sidesteps the typos that 
   If you're working with sensitive data on Bianca, transfers go through the separate Transit service instead — see https://docs.uppmax.uu.se/cluster_guides/transfer_bianca/.
   Once your files have landed, `cd` into `reads/` and `ls` to confirm what actually arrived before building your samplesheet around it.
 
-### Track C — Dardel (PDC / KTH)
+### Track C — Arrhenius (NAISS)
 
-- Docs: https://nf-co.re/configs/pdc_kth (also mirrored at https://github.com/nf-core/configs/blob/master/docs/pdc_kth.md)
-- Dardel doesn't preload Nextflow — check the docs page for how to fetch it if it isn't already available to you.
-- After logging in, the same `pwd`/`ls`/`cd`/`mkdir` pattern from Section 3 applies — use it to find your project directory and set up a working folder before doing anything else.
-- **Create this working (run) directory in permanent storage — your home directory or project directory (`/cfs/klemming/projects/...`) — not in scratch.** Scratch is only for Nextflow's `work/` directory later on (see the tip below); your samplesheet, your `reads/` data, and where `--outdir` points should all live under this permanent directory, since scratch gets auto-cleaned after about a month and you don't want your actual run set up to disappear.
+- Docs: https://nf-co.re/configs/naiss (also at https://github.com/nf-core/configs/blob/master/docs/naiss.md) and NAISS's own quickstart https://user.naiss.se/arrhenius_hpc/quickstart/
+- Log in with `ssh <username>@login.hpc.arrhenius.naiss.se`.
+  You'll be asked for your password and then a verification code from your two-factor (2FA) app.
+  No account yet? Request one in SUPR (https://supr.naiss.se/account/); it only becomes usable once you're a member of a project with an allocation on Arrhenius.
+- Find your project name with `projinfo`.
+  It ends in `-cpu` (e.g. `naiss2026-1-234-cpu`), and that full name, suffix included, is what you pass to `--project`.
+- **Create your working (run) directory in your project's storage under `/nobackup/proj/disk/`, not in your home directory.**
+  Apptainer on Arrhenius refuses to run container images from `/home`, and home is capped at 30 GiB anyway.
+  Your project directory has a personal area at `/nobackup/proj/disk/<project-directory>/personal/<username>`; run `storagequota` to see which project directories you have (their names need not match your compute project from `projinfo`).
+  Put your samplesheet, your `reads/` data and your `--outdir` there, using the same `pwd`/`ls`/`cd`/`mkdir` pattern from Section 3.
+- Project storage has **no backup**: a deleted file is gone, and everything is deleted 90 days after the project ends.
+  Copy results you want to keep somewhere else.
 
-**Where to actually run Nextflow — this is different from UPPMAX, don't just reuse that tip.** On UPPMAX, running Nextflow directly on the login node inside `tmux`/`screen` is the expected, supported approach.
-Dardel is stricter: the official route is to request an **interactive allocation** first, then run Nextflow on the allocated node itself, not the login node.
+**Installing Nextflow — the module is too old.** Arrhenius has a `Nextflow` module, but its newest version (25.10.6) is older than the 26.04.0 that ampliseq 3.x needs.
+Install your own copy instead (see the tip in Section 2); it only needs a Java module loaded first:
 
 ```
-salloc --nodes=1 -t 04:00:00 -A <your-allocation> -p shared
+ml Java/21.0.11-bdist
+curl -s https://get.nextflow.io | bash
+mkdir -p ~/bin && mv nextflow ~/bin/
+export PATH="$HOME/bin:$PATH"
+nextflow -v
 ```
 
-Once `salloc` reports the allocation is granted, log in to the compute node it gave you (`ssh <node-name>`, e.g. `ssh nid001234`), and run Nextflow there.
-See PDC's own docs on this: https://support.pdc.kth.se/doc/run_jobs/run_interactively/
+The install is a one-off, but load the Java module (`ml Java/21.0.11-bdist`) every time you log in, and inside every new `screen`/`tmux` session, before running Nextflow.
+If `nextflow` isn't found in a later session, run the `export PATH=...` line again.
+Apptainer is already installed system-wide, so there's no module to load for it.
 
-Because this can run for hours, run it inside `screen` or `tmux`. These are usually described as "terminal multiplexers," but that's not really why you need one here — the feature that matters is that they let you **walk away and come back**. Start Nextflow inside one of these, detach, close your laptop lid or lose your wifi, and when you reconnect later you reattach to the exact same running session, with Nextflow still going. Without this, closing your terminal or dropping the SSH connection kills the process — which, on an hours-long run, is exactly what you don't want.
+**Where to run Nextflow:** on the login node, inside `screen` or `tmux`.
+The `naiss` profile docs (maintained by NAISS staff) say this is fine, since the Nextflow process itself uses very few resources and only submits Slurm jobs.
+
+Because a run can take hours, the `screen`/`tmux` part matters. These are usually described as "terminal multiplexers," but that's not really why you need one here — the feature that matters is that they let you **walk away and come back**. Start Nextflow inside one of these, detach, close your laptop lid or lose your wifi, and when you reconnect later you reattach to the exact same running session, with Nextflow still going. Without this, closing your terminal or dropping the SSH connection kills the process — which, on an hours-long run, is exactly what you don't want.
 
 - `screen`: `screen -S ampliseq`, detach with `Ctrl-a d`, reattach later with `screen -r ampliseq`.
   New to `screen`? A quick, friendly walkthrough: https://opensource.com/article/21/4/gnu-screen-cheat-sheet — or the official manual for full reference: https://www.gnu.org/software/screen/manual/screen.html
 - `tmux` (same idea, different keys, use whichever your instructor demonstrates): start a named session with `tmux new -s ampliseq`; detach with `Ctrl-b d` (press Ctrl+b, release, then press d); reattach later with `tmux attach -t ampliseq`; list running sessions with `tmux ls`.
 
-**Unofficial reality, worth knowing about but not relying on:** in practice, running Nextflow directly on the Dardel login node (skipping `salloc` entirely) often works fine, since Nextflow itself is lightweight and just submits Slurm jobs.
-The risk is that this isn't the sanctioned use of the login node — you may get warning emails about it, or in stricter periods the process can simply get killed.
-For a one-off clinic run this may be an acceptable shortcut, but the `salloc` + compute-node approach above is the one to teach as the correct default.
+Arrhenius has several login nodes (`arrhenius1`, `arrhenius2`, ...), and `login.hpc.arrhenius.naiss.se` may not put you on the same one each time, but a `screen`/`tmux` session lives only on the node where you started it.
+Run `hostname` before you start the session and note the answer (e.g. `arrhenius1`); to reattach later, log in to that node directly (`ssh <username>@arrhenius1.hpc.arrhenius.naiss.se`).
 
-**Loading modules on Dardel — this part is genuinely hard to piece together from the docs, so here it is explicitly.** A working module load line:
-
-```
-module load bioinfo-tools PDC apptainer java/17.0.4 nextflow
-```
-
-A few things worth knowing about why it looks like this:
-
-- `bioinfo-tools` and `PDC` are prerequisite module collections — load them first, or the others may not resolve.
-- Dardel offers **both** a `singularity` module and an `apptainer` module — load **apptainer**, not singularity.
-  Apptainer is the actively maintained fork and what nf-core pipelines expect on this cluster; the two are not fully interchangeable in practice.
-- Nextflow needs a reasonably recent Java — `java/17.0.4` is known to work.
-- This gives a modern Nextflow (currently 26.04.0 via this module) — check `nextflow -v` after loading to confirm what you got, and compare against what ampliseq requires.
-
-- Use `-profile pdc_kth` and pass your Dardel/PDC allocation with `--project <your-allocation>` (e.g. `naiss-XXXX-XX-XXX`).
-- Note from the docs: Dardel's partitions lack long-runtime, high-memory nodes, so some heavier steps may need extra tuning — read the "known issues" notes on that page if a job seems stuck or killed.
-- `/tmp` on Dardel is RAM-backed, not disk — worth knowing before you write large temp files there.
-
-**Tip — use the scratch area for Nextflow's work directory:** Dardel has a global scratch space at `/cfs/klemming/scratch/<u>/<user>` (where `<u>` is the first letter of your username and `<user>` your full username).
-Point Nextflow's work directory there with `-w`:
+**Running the pipeline:**
 
 ```
 nextflow run nf-core/ampliseq \
-  -profile pdc_kth --project <your-allocation> \
-  -w /cfs/klemming/scratch/<u>/<user>/work \
+  -r <version> \
+  -profile naiss --project <your-project-ending-in-cpu> \
   ...
 ```
 
-This keeps the (often large, temporary) intermediate files out of your storage-project quota.
-The trade-off: **scratch is auto-cleaned — files untouched for about a month get deleted** — which is exactly why only `-w` (Nextflow's `work/` directory) should point here, and why your run directory itself should stay in permanent storage as set up above.
-Make sure final results are written to durable storage with the `--outdir` parameter.
-See PDC's own storage docs for the current details: https://support.pdc.kth.se/doc/data_management/klemming/
+- The profile handles Slurm, Apptainer and node-local scratch for each task, so you don't need a separate `-w` scratch directory.
+- It also sends any task that needs more memory than a normal node has to the `fat` partition automatically.
 
-**Get your files uploaded to the HPC:** use `scp` or `rsync` from your own machine to copy files to Dardel (or back, for results).
-PDC's file transfer docs, with worked examples: https://support.pdc.kth.se/doc/data_management/file_transfer/.
-Send your fastq files into the `reads/` subdirectory of your working folder (in permanent storage, as set up above).
+**Get your files uploaded to the HPC:** use `rsync` or `scp` from your own machine to copy files to Arrhenius (or back, for results).
+NAISS's transfer docs, with worked examples: https://user.naiss.se/arrhenius_hpc/data_management/transfer/.
+Send your fastq files into the `reads/` subdirectory of your working folder under `/nobackup/proj/disk/`.
 A minimal example, from your own laptop:
 
 ```
-scp your_local_file <username>@dardel.pdc.kth.se:/path/to/ampliseq_clinic/reads/
+rsync -av reads/ <username>@login.hpc.arrhenius.naiss.se:/nobackup/proj/disk/<project-directory>/personal/<username>/ampliseq_clinic/reads/
 ```
 
 `cd` into `reads/` and `ls` afterwards to confirm what actually landed before you build your samplesheet.
@@ -269,7 +263,7 @@ Don't guess — go back to the docs in this order:
 1. **Troubleshooting docs**: https://nf-co.re/docs/usage/troubleshooting — covers common Nextflow/nf-core error patterns (exit codes, memory errors, container pull failures).
 2. **The specific error's exit code** — nf-core docs explain common exit codes like 137 (out of memory) and 140 (timeout), and how to raise resource limits with a small custom config.
 3. **The pipeline's GitHub issues**: https://github.com/nf-core/ampliseq/issues — search before opening a new one; most errors have been hit before.
-4. **nf-core Slack**: join at https://nf-co.re/join/slack, then use the `#ampliseq` channel for pipeline-specific questions, or `#helpdesk-hpc-sweden` for UPPMAX/Dardel-specific issues.
+4. **nf-core Slack**: join at https://nf-co.re/join/slack, then use the `#ampliseq` channel for pipeline-specific questions, or `#helpdesk-hpc-sweden` for UPPMAX/Arrhenius-specific issues.
 
 ---
 
