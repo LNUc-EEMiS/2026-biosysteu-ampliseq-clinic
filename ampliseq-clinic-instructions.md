@@ -59,6 +59,30 @@ A few rules straight from the schema (confirm against the Usage tab, these can c
 
 **Exercise:** build your own samplesheet for your actual files using this as a template, then check it against the Usage tab's rules before you launch anything.
 
+### No data of your own? Use the pipeline's test data
+
+The small dataset behind `-profile test` works as practice data: four samples of paired-end Illumina 16S rRNA reads (V4 region), all from one sequencing run, about 300 KB per file.
+Once you've set up your working folder with its `reads/` subdirectory (Section 3) on the machine you'll run on (Section 4), download the eight files into `reads/`:
+
+```
+cd reads
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1a_S103_L001_R1_001.fastq.gz
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1a_S103_L001_R2_001.fastq.gz
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1_S103_L001_R1_001.fastq.gz
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1_S103_L001_R2_001.fastq.gz
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2a_S115_L001_R1_001.fastq.gz
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2a_S115_L001_R2_001.fastq.gz
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2_S115_L001_R1_001.fastq.gz
+wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/2_S115_L001_R2_001.fastq.gz
+cd ..
+```
+
+No `wget` on your laptop (e.g. on macOS)? Replace `wget` with `curl -LO` on each line.
+
+The primers for this data are `GTGYCAGCMGCCGCGGTAA` (forward) and `GGACTACNVGGGTWTCTAAT` (reverse).
+Now build a samplesheet for the eight files: each sample has an `_R1_` and an `_R2_` file, and you choose the sample names yourself.
+Then run the pipeline as for your own data.
+
 **Tip — easiest way to actually build this file:** for most people, the simplest approach is to fill it in as a spreadsheet in Excel (or Google Sheets/Numbers) on your own laptop, save/export it as a tab-separated `.tsv`, then transfer that one small file over to your working directory alongside your data.
 This avoids fiddling with columns and tabs directly in a terminal.
 If you need to make a small edit once it's already on the cluster or your laptop's terminal — fixing a typo, adding a row — the simplest text editor to do that with is `nano`: run `nano samplesheet.tsv`, edit directly, then save and exit with `Ctrl-O` (write out) followed by `Ctrl-X` (exit).
@@ -162,20 +186,24 @@ This avoids retyping long fastq filenames by hand, and sidesteps the typos that 
   ```
   This is the standard nf-core "does my install work" sanity check — always do this on a new machine.
 
-### Track B — UPPMAX (Rackham / Bianca / Pelle / Miarka; Uppsala University users only)
+### Track B — UPPMAX Pelle (Uppsala University users and workshop student accounts)
 
-- Docs: https://nf-co.re/configs/uppmax and UPPMAX's own page https://docs.uppmax.uu.se/software/nextflow/
-- Log in to the cluster, then load the modules:
-  ```
-  module load bioinfo-tools Nextflow nf-core nf-core-pipelines
-  ```
-- Right after logging in, you'll land in your home directory — use `cd` to move into your project's directory (ask your PI or check SUPR for the path if you don't already know it), then `mkdir` a working folder for today, same pattern as in Section 3.
+- Docs: https://nf-co.re/configs/uppmax and UPPMAX's own pages https://docs.uppmax.uu.se/software/nextflow/ and https://docs.uppmax.uu.se/getting_started/login_pelle/
+- Log in with `ssh <username>@pelle.uppmax.uu.se`.
+  Workshop participants get a student account and a course project id from the instructors.
+- Check the Nextflow module: run `module avail Nextflow`.
+  ampliseq 3.x needs Nextflow 26.04.0 or newer.
+  If the newest listed version is new enough, load it with `module load Nextflow/<version>`.
+  If not, install your own copy as in Track C below, loading a Java module (version 17 or newer, see `module avail Java`) instead of the Arrhenius one.
+- Right after logging in, you'll land in your home directory — use `cd` to move into your project's directory (instructors will give you the path for the workshop; otherwise ask your PI or check SUPR), then `mkdir` a working folder for today, same pattern as in Section 3.
 - Use `-profile uppmax` and pass your UPPMAX project id with `--project <your-id>` (two dashes — this is a pipeline-adjacent config parameter, not a Nextflow core flag).
+  On Pelle, project ids look like `uppmax2026-2-25`.
 - Find your project id: run `groups` on the cluster, or check SUPR.
-- Run Nextflow on the **login node** inside `tmux` or `screen` (not directly, and not requesting a compute job for the Nextflow driver itself) — see the UPPMAX page for why.
+- Run Nextflow on the **login node** inside `tmux` or `screen` (see Track C for how) — the nf-core `uppmax` profile docs recommend this.
+  Pelle has two login nodes behind `pelle.uppmax.uu.se`, so note `hostname` before you start the session and log in to that node (e.g. `pelle1.uppmax.uu.se`) to reattach.
 - **Get your files uploaded to the HPC:** use `rsync` or `scp` from your own machine to copy files to the cluster (or the reverse, to fetch results back).
   Transfer your fastq files into the `reads/` subdirectory of the working folder you just created — that keeps them in exactly the location the example samplesheet's paths (`./reads/...`) expect.
-  UPPMAX's transfer docs, with copy-pasteable examples: https://docs.uppmax.uu.se/cluster_guides/transfer_rackham/ (Rackham) — other clusters have their own equivalent pages linked from the same docs site.
+  UPPMAX's transfer docs, with copy-pasteable examples: https://docs.uppmax.uu.se/cluster_guides/transfer_pelle/
   If you're working with sensitive data on Bianca, transfers go through the separate Transit service instead — see https://docs.uppmax.uu.se/cluster_guides/transfer_bianca/.
   Once your files have landed, `cd` into `reads/` and `ls` to confirm what actually arrived before building your samplesheet around it.
 

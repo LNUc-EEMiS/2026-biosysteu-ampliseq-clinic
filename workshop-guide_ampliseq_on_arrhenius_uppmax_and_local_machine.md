@@ -45,10 +45,11 @@ ssh <NAISS_USERNAME>@login.hpc.arrhenius.naiss.se
 #### UPPMAX (Uppsala University users only)
 
 ```bash
-ssh <UPPMAX_USERNAME>@rackham.uppmax.uu.se
+ssh <UPPMAX_USERNAME>@pelle.uppmax.uu.se
 ```
 
-- Opens an SSH session to UPPMAX Rackham (adjust host if your project uses another cluster).
+- Opens an SSH session to UPPMAX Pelle.
+- Pelle has two login nodes. Run `hostname` before starting `screen`, and log in to that node directly (e.g. `ssh <UPPMAX_USERNAME>@pelle1.uppmax.uu.se`) to reattach later.
 
 ### 2.2 Screen: practical commands and what they do
 
@@ -124,11 +125,11 @@ nextflow run nf-core/ampliseq --help
 #### UPPMAX
 
 ```bash
-module load bioinfo-tools
-module load Nextflow
-nextflow -version
+module avail Nextflow
 ```
-- Loads common UPPMAX bioinformatics environment and Nextflow (ampliseq 3.x needs 26.04.0 or newer).
+- Lists the Nextflow modules. ampliseq 3.x needs 26.04.0 or newer.
+- If one is new enough, load it with `module load Nextflow/<version>` and check with `nextflow -version`.
+- If not, install your own Nextflow as in the Arrhenius steps above, loading a Java 17 or newer module (`module avail Java`) instead of the Arrhenius one.
 
 ```bash
 module load apptainer

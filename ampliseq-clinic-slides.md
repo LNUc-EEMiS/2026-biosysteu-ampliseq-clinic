@@ -58,6 +58,16 @@ Official example: github.com/nf-core/ampliseq → `docs/usage.md`
 
 ---
 
+## No data of your own? Use the test data
+
+Four paired-end 16S (V4) samples from `-profile test`, about 300 KB per file.
+Download commands: participant guide, "No data of your own?"
+
+- Primers: `GTGYCAGCMGCCGCGGTAA` / `GGACTACNVGGGTWTCTAAT`
+- Build the samplesheet yourself: one row per sample, `_R1_` and `_R2_` files
+
+---
+
 ## Step 2 — nf-core basics (applies to any pipeline)
 
 https://nf-co.re/docs/usage/introduction
@@ -83,11 +93,11 @@ nextflow run nf-core/ampliseq \
 | Track | Profile | Docs |
 |---|---|---|
 | Laptop | `docker` / `singularity` / `conda` | nf-co.re/docs/get_started/environment_setup |
-| UPPMAX (Uppsala University only) | `uppmax` + `--project` | nf-co.re/configs/uppmax |
+| UPPMAX Pelle (UU + workshop accounts) | `uppmax` + `--project` | nf-co.re/configs/uppmax |
 | Arrhenius (NAISS) | `naiss` + `--project <id>-cpu` | nf-co.re/configs/naiss |
 | PacBio + Seqera *(rare)* | Seqera launch form | docs.seqera.io/platform |
 
-Arrhenius: the `Nextflow` module is too old for ampliseq 3.x, so install your own. Run from `/nobackup/proj/disk/`, not `/home`.
+Pelle and Arrhenius: ampliseq 3.x needs Nextflow 26.04.0 or newer. If the module is older, install your own. On Arrhenius, run from `/nobackup/proj/disk/`, not `/home`.
 
 Always test first: `-profile test,<yours>`
 
