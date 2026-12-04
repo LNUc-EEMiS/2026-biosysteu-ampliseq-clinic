@@ -1,4 +1,3 @@
-
 ## 1. Background information
 
 ### What nf-core/ampliseq is good for
@@ -117,8 +116,8 @@ cd /nobackup/proj/disk/<PROJECT_DIRECTORY>/personal/<NAISS_USERNAME>
 - Work under `/nobackup/proj/disk/`, not your home directory: Apptainer on Arrhenius won't run images from `/home`. Project storage has no backup.
 
 ```bash
-nextflow pull nf-core/ampliseq
-nextflow run nf-core/ampliseq --help
+nextflow pull -r 3.1.0 nf-core/ampliseq
+nextflow run nf-core/ampliseq -r 3.1.0 --help
 ```
 - Downloads/updates the pipeline and shows command help.
 
@@ -128,18 +127,17 @@ nextflow run nf-core/ampliseq --help
 module avail Nextflow
 ```
 - Lists the Nextflow modules. ampliseq 3.x needs 26.04.0 or newer.
-- If one is new enough, load it with `module load Nextflow/<version>` and check with `nextflow -version`.
-- If not, install your own Nextflow as in the Arrhenius steps above, loading a Java 17 or newer module (`module avail Java`) instead of the Arrhenius one.
+- On Pelle the default (26.04.6) is new enough, so no version suffix is needed.
 
 ```bash
-module load apptainer
-apptainer --version
+module load Nextflow
+nextflow -version
 ```
-- Loads Apptainer (or Singularity-compatible runtime, depending on site setup).
+- Loads Nextflow and prints its version.
 
 ```bash
-nextflow pull nf-core/ampliseq
-nextflow run nf-core/ampliseq --help
+nextflow pull -r 3.1.0 nf-core/ampliseq
+nextflow run nf-core/ampliseq -r 3.1.0 --help
 ```
 - Downloads/updates ampliseq pipeline and prints usage.
 
@@ -165,34 +163,24 @@ wget -O dataset5.fastq.gz ftp://ftp.sra.ebi.ac.uk/vol1/fastq/ERR116/094/ERR11608
 - Downloads all five example files with stable local names.
 - all from [ENA Browser](https://www.ebi.ac.uk/ena/browser/view/PRJEB63550)
 
-Write primer file (optional reference file):
-
-```bash
-cat > primer.txt << 'EOF'
-PRIMER_F=GTACACACCGCCCGTCG
-PRIMER_R=CCTSCSCTTANTDATATGC
-EOF
-```
-- Stores primer sequences in one place for easier use
-
 Create samplesheets:
 
 ```bash
-cat > samplesheet_single.tsv << 'EOF'
-sample	fastq_1
-sample_1	./dataset/dataset1.fastq.gz
+cat > samplesheet_single.csv << 'EOF'
+sample,fastq_1
+sample_1,./dataset/dataset1.fastq.gz
 EOF
 ```
 - Defines one sample for a quick validation run.
 
 ```bash
-cat > samplesheet_all.tsv << 'EOF'
-sample	fastq_1
-sample_1	./dataset/dataset1.fastq.gz
-sample_2	./dataset/dataset2.fastq.gz
-sample_3	./dataset/dataset3.fastq.gz
-sample_4	./dataset/dataset4.fastq.gz
-sample_5	./dataset/dataset5.fastq.gz
+cat > samplesheet_all.csv << 'EOF'
+sample,fastq_1
+sample_1,./dataset/dataset1.fastq.gz
+sample_2,./dataset/dataset2.fastq.gz
+sample_3,./dataset/dataset3.fastq.gz
+sample_4,./dataset/dataset4.fastq.gz
+sample_5,./dataset/dataset5.fastq.gz
 EOF
 ```
 - Defines all workshop samples for the full run.
@@ -222,8 +210,9 @@ Arrhenius:
 ```bash
 nextflow run nf-core/ampliseq \
   -profile naiss \
+  -r 3.1.0 \
   --project <NAISS_PROJECT_ID>-cpu \
-  --input dataset/samplesheet_single.tsv \
+  --input dataset/samplesheet_single.csv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -237,8 +226,9 @@ UPPMAX:
 ```bash
 nextflow run nf-core/ampliseq \
   -profile uppmax \
+  -r 3.1.0 \
   --project <UPPMAX_PROJECT_ID> \
-  --input dataset/samplesheet_single.tsv \
+  --input dataset/samplesheet_single.csv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -250,7 +240,7 @@ nextflow run nf-core/ampliseq \
 Resume failed/interrupted runs:
 
 ```bash
-nextflow run nf-core/ampliseq <same-parameters-as-before> -resume
+nextflow run nf-core/ampliseq -r 3.1.0 <same-parameters-as-before> -resume
 ```
 
 - Reuses completed steps and continues from last successful state.
@@ -262,8 +252,9 @@ Arrhenius:
 ```bash
 nextflow run nf-core/ampliseq \
   -profile naiss \
+  -r 3.1.0 \
   --project <NAISS_PROJECT_ID>-cpu \
-  --input dataset/samplesheet_all.tsv \
+  --input dataset/samplesheet_all.csv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -275,8 +266,9 @@ UPPMAX:
 ```bash
 nextflow run nf-core/ampliseq \
   -profile uppmax \
+  -r 3.1.0 \
   --project <UPPMAX_PROJECT_ID> \
-  --input dataset/samplesheet_all.tsv \
+  --input dataset/samplesheet_all.csv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -339,10 +331,10 @@ nextflow -version
 ```bash
 mkdir -p ampliseq_local/dataset
 cd ampliseq_local
-nextflow pull nf-core/ampliseq
+nextflow pull -r 3.1.0 nf-core/ampliseq
 ```
 
-- Creates workspace and fetches latest pipeline revision.
+- Creates workspace and fetches pipeline revision 3.1.0.
 
 ### 3.3 Download demo data and build samplesheet
 
@@ -367,7 +359,8 @@ Single sample (local):
 ```bash
 nextflow run nf-core/ampliseq \
   -profile docker \
-  --input dataset/samplesheet_single.tsv \
+  -r 3.1.0 \
+  --input dataset/samplesheet_single.csv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -379,7 +372,8 @@ All samples (local):
 ```bash
 nextflow run nf-core/ampliseq \
   -profile docker \
-  --input dataset/samplesheet_all.tsv \
+  -r 3.1.0 \
+  --input dataset/samplesheet_all.csv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -391,7 +385,8 @@ Example with custom classifier:
 ```bash
 nextflow run nf-core/ampliseq \
   -profile docker \
-  --input dataset/samplesheet_all.tsv \
+  -r 3.1.0 \
+  --input dataset/samplesheet_all.csv \
   --sequencing_type pacbio \
   --primer_fwd GTACACACCGCCCGTCG \
   --primer_rev CCTSCSCTTANTDATATGC \
@@ -434,7 +429,7 @@ nextflow run nf-core/ampliseq \
 
 ### F. Troubleshooting shortcuts
 
-- `nextflow run nf-core/ampliseq --help`: verify parameter names quickly.
+- `nextflow run nf-core/ampliseq -r 3.1.0 --help`: verify parameter names quickly.
 - `tail -f .nextflow.log`: monitor progress and errors live.
 - `grep -i "error\|failed" .nextflow.log`: jump to likely failure sections.
 - Check task-level logs in `work/<hash>/` for root-cause messages.
