@@ -39,23 +39,27 @@ Searching this page is faster than searching old blog posts or forum threads.
 
 The pipeline ships its own example samplesheet — worth opening once so you've seen a real one: https://github.com/nf-core/ampliseq/blob/master/docs/usage.md (see "Samplesheet input").
 
-Here's a minimal one for our clinic's case (paired-end Illumina, two sequencing runs), `samplesheet.tsv`, assuming your fastq files live in a `reads/` subdirectory of your working directory (see the tip on organizing your working directory below):
+Here's a minimal one for our clinic's case (paired-end Illumina, two sequencing runs), assuming your fastq files live in a `reads/` subdirectory of your working directory (see the tip on organizing your working directory below).
+This block shows **what the file contains** — it is not a command, so don't paste it into the terminal (you'll get `sample: command not found`).
+Section 4, Track B shows how to create such a file from the terminal.
 
 ```
-sample	fastq_1	fastq_2	run
-sample1	./reads/S1_R1_001.fastq.gz	./reads/S1_R2_001.fastq.gz	run1
-sample2	./reads/S2_R1_001.fastq.gz	./reads/S2_R2_001.fastq.gz	run1
-sample3	./reads/S3_R1_001.fastq.gz	./reads/S3_R2_001.fastq.gz	run2
-sample4	./reads/S4_R1_001.fastq.gz	./reads/S4_R2_001.fastq.gz	run2
+sample,fastq_1,fastq_2,run
+sample1,./reads/S1_R1_001.fastq.gz,./reads/S1_R2_001.fastq.gz,run1
+sample2,./reads/S2_R1_001.fastq.gz,./reads/S2_R2_001.fastq.gz,run1
+sample3,./reads/S3_R1_001.fastq.gz,./reads/S3_R2_001.fastq.gz,run2
+sample4,./reads/S4_R1_001.fastq.gz,./reads/S4_R2_001.fastq.gz,run2
 ```
 
 A few rules straight from the schema (confirm against the Usage tab, these can change between versions):
 
-- Columns are **tab-separated** (`.tsv`); comma-separated (`.csv`) and YAML (`.yml`/`.yaml`) are also accepted.
+- Comma-separated (`.csv`, as above), tab-separated (`.tsv`) and YAML (`.yml`/`.yaml`) are all accepted.
+  This guide uses `.csv`: tabs often turn into spaces when copy-pasted, which breaks a `.tsv`.
 - `sample` and `fastq_1` are **required**; `fastq_2` and `run` are optional (`fastq_2` is required for paired-end data, which is our case).
 - `sample` must be unique, start with a letter, and contain only letters, numbers, or underscores.
 - FastQ files must be gzip-compressed (`.fastq.gz` / `.fq.gz`).
 - Only fill in `run` if your samples came from more than one sequencing run — it lets the pipeline model each run's error profile separately.
+- Relative paths like `./reads/...` are read from the folder you start `nextflow run` in, not from where the samplesheet is saved.
 
 **Exercise:** build your own samplesheet for your actual files using this as a template, then check it against the Usage tab's rules before you launch anything.
 
@@ -64,7 +68,7 @@ A few rules straight from the schema (confirm against the Usage tab, these can c
 The small dataset behind `-profile test` works as practice data: four samples of paired-end Illumina 16S rRNA reads (V4 region), all from one sequencing run, about 300 KB per file.
 Once you've set up your working folder with its `reads/` subdirectory (Section 3) on the machine you'll run on (Section 4), download the eight files into `reads/`:
 
-```
+```bash
 cd reads
 wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1a_S103_L001_R1_001.fastq.gz
 wget https://raw.githubusercontent.com/nf-core/test-datasets/ampliseq/testdata/1a_S103_L001_R2_001.fastq.gz
@@ -83,9 +87,9 @@ The primers for this data are `GTGYCAGCMGCCGCGGTAA` (forward) and `GGACTACNVGGGT
 Now build a samplesheet for the eight files: each sample has an `_R1_` and an `_R2_` file, and you choose the sample names yourself.
 Then run the pipeline as for your own data.
 
-**Tip — easiest way to actually build this file:** for most people, the simplest approach is to fill it in as a spreadsheet in Excel (or Google Sheets/Numbers) on your own laptop, save/export it as a tab-separated `.tsv`, then transfer that one small file over to your working directory alongside your data.
-This avoids fiddling with columns and tabs directly in a terminal.
-If you need to make a small edit once it's already on the cluster or your laptop's terminal — fixing a typo, adding a row — the simplest text editor to do that with is `nano`: run `nano samplesheet.tsv`, edit directly, then save and exit with `Ctrl-O` (write out) followed by `Ctrl-X` (exit).
+**Tip — easiest way to actually build this file:** for most people, the simplest approach is to fill it in as a spreadsheet in Excel (or Google Sheets/Numbers) on your own laptop, save/export it as `.csv`, then transfer that one small file over to your working directory alongside your data.
+Open the exported file in a text editor once to check it really uses commas: Excel with Swedish settings writes semicolons (`;`) instead.
+If you need to make a small edit once it's already on the cluster or your laptop's terminal — fixing a typo, adding a row — the simplest text editor to do that with is `nano`: run `nano samplesheet.csv`, edit directly, then save and exit with `Ctrl-O` (write out) followed by `Ctrl-X` (exit).
 No need to learn `vim` or `emacs` for this.
 
 **Tip — save time if you don't need the QIIME2 plots:** the downstream QIIME2-based steps (barplots, diversity analysis, differential abundance testing) are often the slowest part of a run.
@@ -104,6 +108,7 @@ Key ideas you should be able to explain afterward:
 - `-profile` (single dash) picks *how software is provided and where jobs run* (docker, singularity, conda, or an institutional profile like `uppmax`).
 - `--` (double dash) flags are pipeline parameters (`--input`, `--outdir`, `--primer_fwd`, etc.); `-` (single dash) flags are Nextflow options (`-profile`, `-resume`, `-r`).
 - Always pin a pipeline version with `-r <version>` (e.g. `-r 3.1.0`) for reproducibility — check the current stable release on the ampliseq page.
+  Without `-r`, you get the pipeline's default branch, possibly an old cached copy, and your run is not reproducible.
 - `-resume` lets you re-launch after a crash without redoing finished steps.
 
 **Tip — installing your own Nextflow:** if a cluster's preloaded Nextflow module is older than what ampliseq requires (ampliseq 3.x needs Nextflow 26.04.0 or newer; the `manifest` in the pipeline's `nextflow.config` states the minimum), you don't need admin help — Nextflow installs into your own home directory with one command.
@@ -113,11 +118,11 @@ This is also exactly what you'll do if you're on **Track A (your own laptop)** �
 
 A minimal shape (fill in the blanks yourself from what you read in Section 1):
 
-```
+```bash
 nextflow run nf-core/ampliseq \
   -r <version> \
   -profile <docker/singularity/uppmax/naiss/...> \
-  --input "samplesheet.tsv" \
+  --input "samplesheet.csv" \
   --primer_fwd <your primer> \
   --primer_rev <your primer> \
   --outdir "./results"
@@ -144,7 +149,7 @@ From there, four commands cover almost everything:
 
 Put together, this is the pattern you'll use before running anything today — make a working folder, move into it, and confirm where you are:
 
-```
+```bash
 mkdir ampliseq_clinic
 cd ampliseq_clinic
 pwd
@@ -156,7 +161,7 @@ The `pwd` output here gives you the **full path** to this folder — worth notin
 
 **Worth setting up now: a `reads` subdirectory.** Inside this working folder, make one more directory to keep your sequence files separate from everything else:
 
-```
+```bash
 mkdir reads
 ```
 
@@ -181,31 +186,138 @@ This avoids retyping long fastq filenames by hand, and sidesteps the typos that 
 - Before doing anything else, open a terminal and set up a working folder for today using the `mkdir`/`cd` pattern from Section 3 above — this is where you'll keep your samplesheet, your data (or a shortcut to it), and your results.
 - Even without a network transfer, it's worth putting your fastq files into a `reads/` subdirectory of that working folder (same convention as the other tracks) — either copy them there, or if they're large, a symbolic link (`ln -s /original/path/to/data reads`) avoids duplicating the files while still giving you the tidy `./reads/...` paths for your samplesheet.
 - **Before running on your real data**, run the pipeline's built-in test profile first to confirm your setup works:
-  ```
-  nextflow run nf-core/ampliseq -profile test,docker --outdir test_results
+  ```bash
+  nextflow run nf-core/ampliseq -r 3.1.0 -profile test,docker --outdir test_results
   ```
   This is the standard nf-core "does my install work" sanity check — always do this on a new machine.
 
 ### Track B — UPPMAX Pelle (Uppsala University users and workshop student accounts)
 
-- Docs: https://nf-co.re/configs/uppmax and UPPMAX's own pages https://docs.uppmax.uu.se/software/nextflow/ and https://docs.uppmax.uu.se/getting_started/login_pelle/
-- Log in with `ssh <username>@pelle.uppmax.uu.se`.
-  Workshop participants get a student account and a course project id from the instructors.
-- Check the Nextflow module: run `module avail Nextflow`.
-  ampliseq 3.x needs Nextflow 26.04.0 or newer.
-  If the newest listed version is new enough, load it with `module load Nextflow/<version>`.
-  If not, install your own copy as in Track C below, loading a Java module (version 17 or newer, see `module avail Java`) instead of the Arrhenius one.
-- Right after logging in, you'll land in your home directory — use `cd` to move into your project's directory (instructors will give you the path for the workshop; otherwise ask your PI or check SUPR), then `mkdir` a working folder for today, same pattern as in Section 3.
-- Use `-profile uppmax` and pass your UPPMAX project id with `--project <your-id>` (two dashes — this is a pipeline-adjacent config parameter, not a Nextflow core flag).
-  On Pelle, project ids look like `uppmax2026-2-25`.
-- Find your project id: run `groups` on the cluster, or check SUPR.
-- Run Nextflow on the **login node** inside `tmux` or `screen` (see Track C for how) — the nf-core `uppmax` profile docs recommend this.
-  Pelle has two login nodes behind `pelle.uppmax.uu.se`, so note `hostname` before you start the session and log in to that node (e.g. `pelle1.uppmax.uu.se`) to reattach.
-- **Get your files uploaded to the HPC:** use `rsync` or `scp` from your own machine to copy files to the cluster (or the reverse, to fetch results back).
-  Transfer your fastq files into the `reads/` subdirectory of the working folder you just created — that keeps them in exactly the location the example samplesheet's paths (`./reads/...`) expect.
-  UPPMAX's transfer docs, with copy-pasteable examples: https://docs.uppmax.uu.se/cluster_guides/transfer_pelle/
-  If you're working with sensitive data on Bianca, transfers go through the separate Transit service instead — see https://docs.uppmax.uu.se/cluster_guides/transfer_bianca/.
-  Once your files have landed, `cd` into `reads/` and `ls` to confirm what actually arrived before building your samplesheet around it.
+Docs: https://nf-co.re/configs/uppmax and UPPMAX's own pages https://docs.uppmax.uu.se/software/nextflow/ and https://docs.uppmax.uu.se/getting_started/login_pelle/
+
+**1. Log in.**
+Workshop participants get a student account and a course project id from the instructors.
+
+```bash
+ssh <username>@pelle.uppmax.uu.se
+```
+
+**2. Find your project id.**
+On Pelle, project ids look like `uppmax2026-2-25`.
+`projinfo` lists the projects you're a member of (`groups` or SUPR also work).
+
+```bash
+projinfo
+```
+
+**3. Make a working folder.**
+Right after logging in, you'll land in your home directory — use `cd` to move into your project's directory (instructors will give you the path for the workshop; otherwise ask your PI or check SUPR), then make a working folder with a `reads/` subdirectory, same pattern as in Section 3:
+
+```bash
+cd <your project directory>
+mkdir -p ampliseq_clinic/reads
+cd ampliseq_clinic
+```
+
+**4. Start `screen` (or `tmux`).**
+Run Nextflow on the **login node** inside `screen` or `tmux` (see Track C for how they work) — the nf-core `uppmax` profile docs recommend this.
+Pelle has two login nodes behind `pelle.uppmax.uu.se`, so note the `hostname` output before you start the session; to reattach later, log in to that node directly (e.g. `ssh <username>@pelle1.uppmax.uu.se`).
+For more on `screen`, see the [workshop guide](workshop-guide_ampliseq_on_arrhenius_uppmax_and_local_machine.md).
+
+```bash
+hostname
+screen -S ampliseq
+```
+
+**5. Load Nextflow.**
+ampliseq 3.x needs Nextflow 26.04.0 or newer.
+`module avail Nextflow` lists the installed versions; on Pelle the default (26.04.6) is new enough, so a plain `module load Nextflow` works.
+
+```bash
+module load Nextflow
+nextflow -version
+```
+
+If no listed version is new enough, install your own copy as in Track C below, loading a Java module (version 17 or newer, see `module avail Java`) instead of the Arrhenius one.
+Apptainer (which runs the containers) is installed system-wide on Pelle, so there's no module to load for it.
+
+**6. Download the pipeline.**
+This downloads ampliseq 3.1.0, or updates an older copy you might already have.
+It's saved automatically under `~/.nextflow/assets/`, no matter which folder you're in.
+
+```bash
+nextflow pull nf-core/ampliseq -r 3.1.0
+nextflow info nf-core/ampliseq
+```
+
+`> 3.1.0 [t]` should appear in the list printed by `nextflow info` (near the bottom); `>` marks a downloaded version, `[t]` a released one.
+
+**7. Get your data into `reads/`.**
+Use `rsync` or `scp` from your own machine to copy files to the cluster (or the reverse, to fetch results back).
+UPPMAX's transfer docs, with copy-pasteable examples: https://docs.uppmax.uu.se/cluster_guides/transfer_pelle/
+If you're working with sensitive data on Bianca, transfers go through the separate Transit service instead — see https://docs.uppmax.uu.se/cluster_guides/transfer_bianca/.
+Using the test data instead? Run the `wget` commands from Section 1 here on Pelle, inside your working folder — then no transfer is needed.
+Either way, check what actually arrived before building your samplesheet:
+
+```bash
+ls reads
+```
+
+**8. Create the samplesheet.**
+For the test data, this writes all four samples into `reads/samplesheet.csv`.
+Run it from your working folder (`ampliseq_clinic`); for your own data, change the sample names and file names.
+
+```bash
+cat > reads/samplesheet.csv << 'EOF'
+sample,fastq_1,fastq_2
+S1,./reads/1_S103_L001_R1_001.fastq.gz,./reads/1_S103_L001_R2_001.fastq.gz
+S1a,./reads/1a_S103_L001_R1_001.fastq.gz,./reads/1a_S103_L001_R2_001.fastq.gz
+S2,./reads/2_S115_L001_R1_001.fastq.gz,./reads/2_S115_L001_R2_001.fastq.gz
+S2a,./reads/2a_S115_L001_R1_001.fastq.gz,./reads/2a_S115_L001_R2_001.fastq.gz
+EOF
+cat reads/samplesheet.csv
+```
+
+**9. Run the pipeline.**
+The general shape on Pelle:
+
+```bash
+nextflow run nf-core/ampliseq \
+  -r <version> \
+  -profile uppmax \
+  --project <UPPMAX_PROJECT_ID> \
+  --input <path to your samplesheet> \
+  --primer_fwd <forward primer> \
+  --primer_rev <reverse primer> \
+  --outdir <results folder>
+```
+
+Try filling it out yourself with the information from above. Hints for filling it in:
+
+- `-r`: the ampliseq version you pulled in step 6 (`3.1.0`).
+- `--project`: your project id from step 2 (two dashes — it's a parameter used by the `uppmax` profile, not a Nextflow core flag).
+- `--input`: the path to your samplesheet, seen from your working folder (`reads/samplesheet.csv`).
+- `--primer_fwd` / `--primer_rev`: for the test data, `GTGYCAGCMGCCGCGGTAA` (forward) and `GGACTACNVGGGTWTCTAAT` (reverse).
+- `--outdir`: a folder name, not a file. Nextflow creates it inside the folder you run from (`ampliseq_clinic/results`) and writes all results there.
+- Paired-end Illumina is ampliseq's default (`--sequencing_type illumina_pe`), so you don't need to set the sequencing type.
+
+The ready-to-run command for the test data — only the project id needs filling in.
+Run it from your working folder (`ampliseq_clinic`), inside your `screen` session:
+
+```bash
+nextflow run nf-core/ampliseq \
+  -r 3.1.0 \
+  -profile uppmax \
+  --project <UPPMAX_PROJECT_ID> \
+  --input reads/samplesheet.csv \
+  --primer_fwd GTGYCAGCMGCCGCGGTAA \
+  --primer_rev GGACTACNVGGGTWTCTAAT \
+  --outdir results
+```
+
+What to expect: a few `WARN:` lines at the start (`Unrecognized config option`, `Multi-revision strategy`, `invalid input values … --save_reference`, `No DADA2 read truncation cutoffs`) are normal and don't stop the run.
+The first run also spends a few minutes on `Pulling Singularity image`.
+If the run gets interrupted, run the same command again with `-resume` added.
 
 ### Track C — Arrhenius (NAISS)
 
@@ -225,7 +337,7 @@ This avoids retyping long fastq filenames by hand, and sidesteps the typos that 
 **Installing Nextflow — the module is too old.** Arrhenius has a `Nextflow` module, but its newest version (25.10.6) is older than the 26.04.0 that ampliseq 3.x needs.
 Install your own copy instead (see the tip in Section 2); it only needs a Java module loaded first:
 
-```
+```bash
 ml Java/21.0.11-bdist
 curl -s https://get.nextflow.io | bash
 mkdir -p ~/bin && mv nextflow ~/bin/
@@ -251,7 +363,7 @@ Run `hostname` before you start the session and note the answer (e.g. `arrhenius
 
 **Running the pipeline:**
 
-```
+```bash
 nextflow run nf-core/ampliseq \
   -r <version> \
   -profile naiss --project <your-project-ending-in-cpu> \
@@ -266,7 +378,7 @@ NAISS's transfer docs, with worked examples: https://user.naiss.se/arrhenius_hpc
 Send your fastq files into the `reads/` subdirectory of your working folder under `/nobackup/proj/disk/`.
 A minimal example, from your own laptop:
 
-```
+```bash
 rsync -av reads/ <username>@login.hpc.arrhenius.naiss.se:/nobackup/proj/disk/<project-directory>/personal/<username>/ampliseq_clinic/reads/
 ```
 

@@ -39,14 +39,14 @@ Check **Parameters**: https://nf-co.re/ampliseq/parameters
 
 ## Example samplesheet (paired-end, two runs)
 
-`samplesheet.tsv` (tab-separated):
+`samplesheet.csv` (comma-separated; `.tsv` and `.yml` also accepted):
 
 ```
-sample	fastq_1	fastq_2	run
-sample1	./data/S1_R1_001.fastq.gz	./data/S1_R2_001.fastq.gz	run1
-sample2	./data/S2_R1_001.fastq.gz	./data/S2_R2_001.fastq.gz	run1
-sample3	./data/S3_R1_001.fastq.gz	./data/S3_R2_001.fastq.gz	run2
-sample4	./data/S4_R1_001.fastq.gz	./data/S4_R2_001.fastq.gz	run2
+sample,fastq_1,fastq_2,run
+sample1,./reads/S1_R1_001.fastq.gz,./reads/S1_R2_001.fastq.gz,run1
+sample2,./reads/S2_R1_001.fastq.gz,./reads/S2_R2_001.fastq.gz,run1
+sample3,./reads/S3_R1_001.fastq.gz,./reads/S3_R2_001.fastq.gz,run2
+sample4,./reads/S4_R1_001.fastq.gz,./reads/S4_R2_001.fastq.gz,run2
 ```
 
 - `sample` + `fastq_1` required; `fastq_2` required for paired-end
@@ -81,7 +81,7 @@ https://nf-co.re/docs/usage/introduction
 ```
 nextflow run nf-core/ampliseq \
   -r <version> -profile <docker/uppmax/naiss/...> \
-  --input "samplesheet.tsv" \
+  --input "samplesheet.csv" \
   --primer_fwd <p1> --primer_rev <p2> \
   --outdir "./results"
 ```
